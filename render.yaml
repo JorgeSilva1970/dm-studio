@@ -1,0 +1,33 @@
+# Render Blueprint — cria a base de dados PostgreSQL e o serviço web (Streamlit) de uma só vez.
+# Render → New → Blueprint → escolher este repositório.
+databases:
+  - name: dm-studio-db
+    databaseName: dm_studio
+    user: dm_studio
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: dm-studio
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    startCommand: streamlit run app.py --server.port $PORT --server.address 0.0.0.0 --server.headless true
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DATABASE_URL
+        fromDatabase:
+          name: dm-studio-db
+          property: connectionString
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_MODEL
+        value: claude-sonnet-5-5
+      - key: ANTHROPIC_EFFORT
+        value: medium
+      - key: APP_PASSWORD
+        sync: false
