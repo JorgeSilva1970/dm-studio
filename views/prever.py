@@ -66,8 +66,40 @@ def _supervised(task):
                     params[m][pn] = ty(w.number(f"hp_{m}_{pn}", tr(pt, en), d, lo, hi, where=cc[j + 1], format=None if ty is int else "%.3f"))
     ui.theory_panel(page)
     a = ui.run(page, lambda p: S.run(df, t, f, task, ms, params=params, dataset=ui.name(), progress=p, **kw), tr("▶️ Treinar e comparar modelos", "▶️ Train and compare models"), progress=True, disabled=not (f and ms))
+    if a is not None and "pipe" in a.extra and clf and len(a.extra["classes"]) == 2:
+        _threshold(a.extra)
     if a is not None and "pipe" in a.extra:
         st.page_link(st.session_state["_pages"]["explicar"], label=tr("Seguir para Explicar e prever →", "Continue to Explain & predict →"))
+
+
+def _threshold(ex):
+    from core import charts as C
+    from engines import supervised as S
+    import numpy as np
+    st.divider()
+    st.subheader(tr("🎚️ Explorar o limiar de decisão", "🎚️ Explore the decision threshold"))
+    st.markdown(tr(f"Mova o limiar e veja a matriz de confusão e as métricas mudarem. A partir desta probabilidade, o caso é classificado como «{ex['classes'][1]}».", f"Move the threshold and watch the confusion matrix and metrics change. Above this probability the case is labelled “{ex['classes'][1]}”."))
+    k = f"thr_{st.session_state.dv}_{ex['model']}_{id(ex['pipe'])}"
+    th = st.slider(tr("Limiar", "Threshold"), 0.01, 0.99, float(round(ex["threshold"], 2)), 0.01, key=k)
+    a = S.threshold_view(ex, th, ui.name())
+    for c, (l, v, h) in zip(st.columns(5), a.kpis):
+        c.metric(l, v, help=h or None)
+    l, r = st.columns([5, 5], gap="large")
+    with l:
+        ui.plot(a.blocks[0].fig, "thr_cm", "matriz_confusao")
+    with r:
+        p = S.predictor(ex)(ex["X_test"])
+        y = ex["y_test"]
+        cfp, cfn = ex["costs"]
+        g = np.linspace(.01, .99, 99)
+        f = C.lines(g, {tr("Sensibilidade", "Recall"): [((p >= t) & (y == 1)).sum() / max(y.sum(), 1) for t in g], tr("Precisão", "Precision"): [((p >= t) & (y == 1)).sum() / max((p >= t).sum(), 1) for t in g]}, tr("Limiar", "Threshold"), "", 340)
+        C.ref_line(f, x=th, label=f" {th:.2f}")
+        ui.plot(f, "thr_curve", "limiar")
+        st.caption(a.blocks[0].say + " " + a.blocks[0].read)
+    st.caption("⚠️ " + a.cautions[0])
+    if st.button(tr("➕ Juntar esta matriz ao relatório", "➕ Add this matrix to the report"), key="thr_add"):
+        st.session_state.basket.append(a)
+        st.toast(tr("Juntado ao relatório ✅", "Added to report ✅"))
 
 
 def classificacao():

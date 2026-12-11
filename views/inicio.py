@@ -24,12 +24,26 @@ def render():
     with t[3]:
         _saved()
     with t[4]:
-        st.markdown(tr("Nove ficheiros Excel, um por tipo de análise, com folha de instruções, folha em branco e exemplo preenchido.", "Nine Excel files, one per analysis type, with instructions, a blank sheet and a filled example."))
-        st.download_button(tr("⬇️ Descarregar templates (ZIP)", "⬇️ Download templates (ZIP)"), RP.templates_zip, "DM_Studio_templates.zip", on_click="ignore")
+        _templates()
     st.divider()
     _open()
     st.divider()
     _wizard()
+
+
+def _templates():
+    from core import templates as TP
+    st.markdown(tr(f"{len(TP.T)} ficheiros Excel, um por tipo de análise, para preencher fora da aplicação. Cada um tem três folhas: **Instruções** (passos, regras e dicionário de colunas), **Dados** (em branco, cabeçalhos a vermelho = obrigatórios) e **Exemplo** (preenchido).",
+                   f"{len(TP.T)} Excel files, one per analysis type, to fill in outside the app. Each has three sheets: **Instructions**, **Dados** (blank; red headers = required) and **Exemplo** (filled)."))
+    st.download_button(tr("⬇️ Todos os templates (ZIP)", "⬇️ All templates (ZIP)"), TP.zip_all, "DM_Studio_templates.zip", type="primary", on_click="ignore")
+    st.caption(tr("Ou descarregue um de cada vez:", "Or download one at a time:"))
+    ks = list(TP.T)
+    for i in range(0, len(ks), 3):
+        for c, k in zip(st.columns(3), ks[i:i + 3]):
+            v = TP.T[k]
+            with c.container(border=True, height="stretch"):
+                st.markdown(f"**{tr(*v[1])}**  \n{tr(*v[2])}")
+                st.download_button("⬇️ Excel", lambda k=k: TP.build(k), TP.filename(k), key=f"tpl_{k}", width="stretch", on_click="ignore")
 
 
 def _upload():

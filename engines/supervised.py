@@ -524,7 +524,7 @@ def run(df: pd.DataFrame, target: str, features: list[str] | None = None, task: 
     A.warn(tr(f"O desempenho foi medido em {num(len(yb))} casos de teste e só é válido para dados semelhantes a estes (mesma população, período e forma de recolha).", f"Performance was measured on {num(len(yb))} test cases and holds only for similar data (same population, period and collection)."))
     if split == "random" and any(pd.api.types.is_datetime64_any_dtype(d[c]) for c in d):
         A.warn(tr("Os dados têm datas. Se o objetivo é prever o futuro, use a separação temporal em vez da aleatória.", "The data has dates. If the goal is to predict the future, use the time-based split."))
-    A.extra = {"pipe": pipe, "X_train": Xa, "X_test": Xb, "y_train": ya, "y_test": yb, "classes": classes, "task": task, "features": feats, "target": target, "model": bk, "threshold": A.extra.get("threshold", .5), "importance": imp}
+    A.extra = {"pipe": pipe, "X_train": Xa, "X_test": Xb, "y_train": ya, "y_test": yb, "classes": classes, "task": task, "features": feats, "target": target, "model": bk, "threshold": A.extra.get("threshold", .5), "importance": imp, "costs": (cost_fp, cost_fn)}
     return A
 
 
@@ -544,6 +544,11 @@ def _confusion(A, yb, yp, classes, M, extra=""):
         say += " " + tr(f"O erro mais frequente é prever «{classes[j]}» quando é «{classes[i]}» ({off.max()} casos).", f"The most frequent error is predicting “{classes[j]}” when it is “{classes[i]}” ({off.max()} cases).")
     A.add_fig(tr("Matriz de confusão (teste)", "Confusion matrix (test)") + extra, C.heat(cm, classes, classes, fmt=0, xl=tr("Classe prevista", "Predicted class"), yl=tr("Classe real", "Actual class"), height=max(320, 120 + 42 * len(classes)), annotate=True),
               tr("Linhas = realidade; colunas = previsão. A diagonal são os acertos.", "Rows = actual; columns = predicted. The diagonal holds the correct cases."), say)
+    rp = 100 * cm / np.maximum(cm.sum(1, keepdims=True), 1)
+    w = int(np.argmin(np.diag(rp)))
+    A.add_fig(tr("Matriz de confusão em % de cada classe real", "Confusion matrix as % of each actual class") + extra, C.heat(rp, classes, classes, fmt=0, zmin=0, zmax=100, xl=tr("Classe prevista", "Predicted class"), yl=tr("Classe real", "Actual class"), height=max(320, 120 + 42 * len(classes)), annotate=True),
+              tr("Cada linha soma 100%. A diagonal é a sensibilidade de cada classe: que parte dos casos reais dessa classe o modelo reconhece. Útil quando as classes têm tamanhos muito diferentes.", "Each row sums to 100%. The diagonal is each class's recall. Useful when class sizes differ a lot."),
+              tr(f"A classe mais bem reconhecida é «{classes[int(np.argmax(np.diag(rp)))]}» ({num(np.diag(rp).max(), 0)}%); a pior é «{classes[w]}» ({num(rp[w, w], 0)}%).", f"Best recognised: “{classes[int(np.argmax(np.diag(rp)))]}” ({num(np.diag(rp).max(), 0)}%); worst: “{classes[w]}” ({num(rp[w, w], 0)}%)."))
     return cm
 
 
@@ -698,6 +703,34 @@ def shapley(pred, bg: pd.DataFrame, x: pd.DataFrame, n_perm=40, seed=0):
     for i, pm in enumerate(perms):
         phi[i, pm] = np.diff(v[i])
     return pd.Series(phi.mean(0), index=cols), float(v[:, 0].mean()), float(v[0, -1])
+
+
+def threshold_view(ex: dict, th: float, dataset="") -> Analysis:
+    """Matriz de confusão e métricas no conjunto de teste para um limiar escolhido pelo utilizador."""
+    from sklearn import metrics as M
+    yb, cl = ex["y_test"], ex["classes"]
+    p = predictor(ex)(ex["X_test"])
+    yp = (p >= th).astype(int)
+    cfp, cfn = ex.get("costs", (1.0, 1.0))
+    (tn, fp), (fn, tp) = M.confusion_matrix(yb, yp, labels=[0, 1])
+    A = Analysis("classificacao", tr(f"Matriz de confusão no limiar {num(th, 2)}", f"Confusion matrix at threshold {num(th, 2)}"), dataset, {"threshold": th, "model": ex["model"]}, models=[ex["model"]])
+    rc, pr = tp / max(tp + fn, 1), tp / max(tp + fp, 1)
+    A.kpi(tr("Sensibilidade", "Recall"), pct(rc), tr(f"«{cl[1]}» encontrados", f"“{cl[1]}” found"))
+    A.kpi(tr("Precisão", "Precision"), pct(pr), tr("Alertas certos", "Correct alerts"))
+    A.kpi(tr("Especificidade", "Specificity"), pct(tn / max(tn + fp, 1)), tr(f"«{cl[0]}» corretamente deixados de fora", f"“{cl[0]}” correctly left out"))
+    A.kpi("F1", num(2 * pr * rc / max(pr + rc, 1e-9)))
+    A.kpi(tr("Custo total", "Total cost"), num(cfp * fp + cfn * fn, 1), tr(f"{fp} FP × {num(cfp, 1)} + {fn} FN × {num(cfn, 1)}", f"{fp} FP × {num(cfp, 1)} + {fn} FN × {num(cfn, 1)}"))
+    lab = [[tr("Verdadeiros negativos", "True negatives"), tr("Falsos positivos", "False positives")], [tr("Falsos negativos", "False negatives"), tr("Verdadeiros positivos", "True positives")]]
+    f = C.heat([[tn, fp], [fn, tp]], cl, cl, fmt=0, xl=tr("Classe prevista", "Predicted class"), yl=tr("Classe real", "Actual class"), height=340, annotate=False)
+    f.data[0].text = [[f"{lab[i][j]}<br><b>{v}</b>" for j, v in enumerate(r)] for i, r in enumerate([[tn, fp], [fn, tp]])]
+    f.data[0].texttemplate = "%{text}"
+    say = tr(f"Com o limiar {num(th, 2)}, o modelo encontra {tp} de {tp + fn} casos «{cl[1]}» e dá {fp} falsos alarmes.", f"At threshold {num(th, 2)} the model finds {tp} of {tp + fn} “{cl[1]}” cases and raises {fp} false alarms.")
+    A.add_fig(tr("Matriz de confusão (teste)", "Confusion matrix (test)"), f, tr("Baixar o limiar encontra mais casos positivos mas aumenta os falsos alarmes; subir faz o contrário.", "Lowering the threshold finds more positives but raises false alarms; raising it does the opposite."), say)
+    A.find(say)
+    if abs(th - ex["threshold"]) > 1e-9:
+        A.find(tr(f"O limiar que minimiza o custo no treino é {num(ex['threshold'], 2)}.", f"The cost-minimising threshold on training data is {num(ex['threshold'], 2)}."))
+    A.warn(tr("Escolher o limiar a olhar para o teste torna o resultado otimista: use esta vista para compreender o compromisso, e o limiar por custos para decidir.", "Picking the threshold by looking at the test set is optimistic: use this view to understand the trade-off, and the cost threshold to decide."))
+    return A
 
 
 def explain_case(ex: dict, x: pd.DataFrame, dataset="", label="") -> Analysis:

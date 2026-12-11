@@ -456,27 +456,7 @@ def tables_xlsx(items: list[Analysis]) -> bytes:
     return xlsx(sh)
 
 
-# ------------------------------------------------------------------ templates
-TEMPLATES = {
-    "01_previsao_classificacao_regressao": ("churn", "Classificação, regressão, seleção de variáveis e clusters", "Uma linha por caso (cliente, sinistro, colaborador). Uma coluna por variável. Uma coluna com o resultado a prever (alvo)."),
-    "02_transacoes": ("cesto", "Associação, sequências, RFM e coortes", "Uma linha por produto em cada fatura. Repita o número da fatura nas linhas do mesmo cesto."),
-    "03_serie_temporal": ("vendas", "Séries temporais", "Uma linha por período, sem saltos. Data em AAAA-MM-DD ou DD/MM/AAAA. Pelo menos dois ciclos completos."),
-    "04_textos": ("comentarios", "Mineração de texto", "Um texto por linha. Colunas de grupo e de classe são opcionais."),
-    "05_avaliacoes": ("avaliacoes", "Sistemas de recomendação", "Uma linha por avaliação: quem avaliou, o quê e com que nota."),
-    "06_sobrevivencia": ("colaboradores", "Análise de sobrevivência", "Uma linha por caso. Tempo de observação e 1 se o acontecimento ocorreu, 0 se ainda não (censurado)."),
-    "07_rede": ("rede", "Análise de redes", "Uma linha por ligação: origem, destino e, se existir, o peso."),
-    "08_efeito_causal": ("campanha", "Inferência causal", "Uma linha por caso: tratamento (0/1), resultado e as variáveis medidas antes do tratamento."),
-    "09_antes_depois": ("did", "Diferenças em diferenças", "Uma linha por unidade e período: grupo, período, se é depois da intervenção e o resultado."),
-}
-
-
+# ------------------------------------------------------------------ templates (ver core/templates.py)
 def templates_zip() -> bytes:
-    from .demos import DEMOS, load
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        z.writestr("00_LEIA-ME.txt", "Templates do DM Studio\r\n\r\nCada ficheiro tem três folhas: Instrucoes, Dados (em branco, para preencher) e Exemplo (preenchido).\r\nPreencha a folha Dados e carregue o ficheiro na página Início, escolhendo a folha Dados.\r\nPode mudar os nomes das colunas, acrescentar ou retirar colunas: na aplicação indica o papel de cada uma.\r\n\r\n" + "\r\n".join(f"{n}.xlsx - {u}" for n, (_, u, _) in TEMPLATES.items()))
-        for n, (k, use, how) in TEMPLATES.items():
-            df, leg = load(k).head(25), DEMOS[k][9]
-            ins = [("Serve para", use), ("Como preencher", how), ("Folha Dados", "Preencha a partir da linha 2. Uma coluna = uma variável; não deixe linhas de título nem totais."), ("Números", "Use números simples, sem unidades. Vírgula ou ponto decimal são aceites."), ("Valores em falta", "Deixe a célula vazia."), ("Carregar", "Página Início → Carregar ficheiro → folha Dados."), ("", ""), ("COLUNA", "SIGNIFICADO")] + [(c, leg.get(c, "")) for c in df.columns]
-            z.writestr(f"{n}.xlsx", xlsx({"Instrucoes": pd.DataFrame(ins, columns=["Tópico", "Instrução"]), "Dados": df.head(0), "Exemplo": df}))
-    return buf.getvalue()
+    from .templates import zip_all
+    return zip_all()

@@ -237,12 +237,29 @@ def test_reports(lang):
     assert RP.tables_xlsx(it)[:2] == b"PK"
 
 
-def test_templates_reload():
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_templates(lang):
+    import openpyxl
+    i18n._FALLBACK["lang"] = lang
     z = zipfile.ZipFile(io.BytesIO(RP.templates_zip()))
     xs = [n for n in z.namelist() if n.endswith("xlsx")]
-    assert len(xs) == 9
+    assert len(xs) == 12
     for n in xs:
-        assert len(DT.read_file(z.read(n), n, "Exemplo")) == 25
+        b = z.read(n)
+        wb = openpyxl.load_workbook(io.BytesIO(b))
+        assert wb.sheetnames[0] in ("Instruções", "Instructions") and wb.sheetnames[1:] == ["Dados", "Exemplo"]
+        assert len(DT.read_file(b, n, "Exemplo")) == 25
+        with pytest.raises(DataError):
+            DT.read_file(b, n, "Dados")
+
+
+def test_threshold_view_and_matrices():
+    a = supervised.run(L("churn"), "cancelou", models=["logreg"], cost_fn=3)
+    assert sum("Matriz de confusão" in b.title for b in a.blocks) == 2
+    v = supervised.threshold_view(a.extra, .3)
+    assert v.kpis[0][0] == "Sensibilidade" and v.blocks[0].say
+    m = unsupervised.anomalies(L("fraude"), label="fraude")
+    assert any(b.title.startswith("Matriz de confusão") for b in m.blocks)
 
 
 def test_db_roundtrip(tmp_path, monkeypatch):

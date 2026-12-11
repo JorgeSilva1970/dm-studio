@@ -1,0 +1,21 @@
+TEMPLATES DO DM STUDIO
+
+Cada ficheiro tem três folhas:
+  1. Instruções - para que serve, passos, regras e dicionário de colunas
+  2. Dados      - em branco, para preencher (cabeçalhos a vermelho = obrigatórios)
+  3. Exemplo    - 25 linhas preenchidas; pode carregá-la para experimentar
+
+Carregar: Início → Carregar ficheiro → folha «Dados» → Abrir este ficheiro.
+
+DM_Studio_template_01_classificacao.xlsx  ->  Classificação: prever uma categoria  (Classificação; Explicar e prever; Seleção de variáveis; Testes de hipóteses; Regressão explicativa)
+DM_Studio_template_02_regressao.xlsx  ->  Regressão: prever um número  (Regressão; Explicar e prever; Regressão explicativa; Seleção de variáveis)
+DM_Studio_template_03_segmentacao.xlsx  ->  Segmentação e redução de dimensão  (Segmentação (clusters); Redução de dimensão; Explorar)
+DM_Studio_template_04_anomalias.xlsx  ->  Deteção de anomalias  (Anomalias; Classificação (se houver rótulo))
+DM_Studio_template_05_transacoes.xlsx  ->  Transações: associação, sequências, RFM e coortes  (Associação e sequências; Valor do cliente (RFM))
+DM_Studio_template_06_serie_temporal.xlsx  ->  Série temporal e previsão  (Séries temporais)
+DM_Studio_template_07_sobrevivencia.xlsx  ->  Análise de sobrevivência  (Sobrevivência)
+DM_Studio_template_08_textos.xlsx  ->  Mineração de texto  (Mineração de texto)
+DM_Studio_template_09_avaliacoes.xlsx  ->  Sistemas de recomendação  (Recomendação)
+DM_Studio_template_10_rede.xlsx  ->  Análise de redes  (Redes)
+DM_Studio_template_11_efeito_causal.xlsx  ->  Efeito causal e teste A/B  (Inferência causal; Testes de hipóteses e A/B)
+DM_Studio_template_12_antes_depois.xlsx  ->  Diferenças em diferenças (antes/depois)  (Inferência causal → Diferenças em diferenças)
