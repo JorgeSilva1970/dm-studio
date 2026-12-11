@@ -207,3 +207,21 @@ def redes():
     dr = w.toggle("d", tr("Ligações com direção", "Directed links"), where=c[3])
     ui.theory_panel("redes")
     ui.run("redes", lambda: P.network(df, s, t, g, dr, ui.name()), disabled=s == t)
+
+
+def influencias():
+    from engines import linear as LN
+    ui.header("🧭", "Mapa de influências", "Influence map", "Que variável influencia mais as restantes? Liga apenas as variáveis que continuam relacionadas depois de descontar todas as outras (correlação parcial), e distingue ligações diretas de indiretas.",
+              "Which variable most influences the others? Links only variables still related after removing all the others (partial correlation), separating direct from indirect links.")
+    ui.demo_bar("influencia")
+    w, df = ui.Ctl("influencias"), ui.D()
+    k = DT.kinds(df)
+    cs = [c for c in df if k[c] in ("num", "bin")]
+    if not _need(len(cs) >= 3, "São precisas pelo menos três variáveis numéricas ou sim/não.", "At least three numeric or yes/no variables are needed."):
+        return
+    c = st.columns([5, 2])
+    f = w.multi("f", tr("Variáveis", "Variables"), cs, where=c[0])
+    o = {"spearman": tr("Spearman (ordens; robusto)", "Spearman (ranks; robust)"), "pearson": tr("Pearson (linear)", "Pearson (linear)")}
+    m = w.select("m", tr("Correlação", "Correlation"), o, "spearman", o.get, where=c[1])
+    ui.theory_panel("linear", ["partialcorr", "dominance"])
+    ui.run("influencias", lambda: LN.influence(df, f, m, dataset=ui.name()), disabled=len(f) < 3)

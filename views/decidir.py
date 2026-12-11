@@ -54,7 +54,7 @@ def testes():
 
 def regressao_explicativa():
     from engines import statistics_ as ST
-    ui.header("🔍", "Regressão explicativa", "Explanatory regression", "Mede o efeito de cada variável mantendo as outras constantes, com valor p, intervalo de confiança e verificação dos pressupostos. Para prever, use Regressão ou Classificação.", "Measures each variable's effect holding the others constant, with p-value, confidence interval and assumption checks. To predict, use Regression or Classification.")
+    ui.header("🔍", "Regressão logística e de contagens", "Logistic & count regression", "Para resultados sim/não (logística) ou contagens (Poisson, binomial negativa). Para um resultado numérico contínuo, a página **Regressão linear** tem a equação, a importância relativa e a procura da melhor equação. Mede o efeito de cada variável mantendo as outras constantes, com valor p, intervalo de confiança e verificação dos pressupostos. Para prever, use Regressão ou Classificação.", "Measures each variable's effect holding the others constant, with p-value, confidence interval and assumption checks. To predict, use Regression or Classification.")
     ui.demo_bar("regressao_inf")
     w, df = ui.Ctl("reginf"), ui.D()
     k = DT.kinds(df)

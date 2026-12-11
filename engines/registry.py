@@ -6,6 +6,7 @@ from core.i18n import tr
 from core.result import Analysis, DataError
 
 from . import learning as Q
+from . import linear as LN
 from . import patterns as P
 from . import statistics_ as ST
 from . import supervised as S
@@ -25,6 +26,8 @@ def _pre(task):
 R = {
     "classification": (_pre("clf"), {"target": c, "features": cs, "models": {"type": "array", "items": {"type": "string", "enum": [k for k in S.CLF if k[:3] not in ("xgb", "lgb")]}}, "metric": {"type": "string", "enum": ["roc_auc", "average_precision", "balanced_accuracy", "accuracy", "f1_macro", "neg_log_loss"]}, "balanced": {"type": "boolean"}, "tune": {"type": "boolean"}, "cost_fp": {"type": "number"}, "cost_fn": {"type": "number"}, "split": {"type": "string", "enum": ["random", "time", "group"]}, "split_col": c, "positive": {"type": "string"}}, ["target"], "Predict a category; compares models by cross-validation and evaluates on a test set."),
     "regression": (_pre("reg"), {"target": c, "features": cs, "models": {"type": "array", "items": {"type": "string", "enum": [k for k in S.REG if k[:3] not in ("xgb", "lgb")]}}, "metric": {"type": "string", "enum": ["r2", "neg_root_mean_squared_error", "neg_mean_absolute_error"]}, "tune": {"type": "boolean"}, "split": {"type": "string", "enum": ["random", "time", "group"]}, "split_col": c}, ["target"], "Predict a number."),
+    "linear_regression": (LN.linear, {"target": c, "features": cs, "search": {"type": "boolean"}, "crit": {"type": "string", "enum": ["bic", "aic"]}, "curves": {"type": "boolean"}}, ["target"], "Simple or multiple linear regression: equation, which variable most influences the target (dominance analysis), best equation by stepwise selection validated by cross-validation."),
+    "influence_map": (LN.influence, {"features": cs, "method": {"type": "string", "enum": ["spearman", "pearson"]}}, [], "Network of direct influences between numeric variables (partial correlations): which variable is most central, direct vs indirect links."),
     "explanatory_regression": (ST.inference, {"target": c, "features": cs, "family": {"type": "string", "enum": ["auto", "ols", "logit", "poisson", "negbin"]}}, ["target"], "Coefficients with p-values and confidence intervals."),
     "explore": (ST.explore, {"target": c}, [], "Exploratory analysis, data quality, associations."),
     "feature_selection": (U.select_features, {"target": c, "features": cs}, ["target"], "Rank features by consensus of four criteria."),
@@ -77,6 +80,10 @@ def suggest(df, goal: str) -> list[tuple[str, str]]:
         if n["date"] and nn:
             out.append(("series", tr(f"Há uma data ({n['date'][0]}): para prever os próximos períodos use séries temporais.", f"There is a date ({n['date'][0]}): use time series to forecast.")))
     elif goal == "explicar":
+        if n["num"]:
+            out.append(("regressao-linear", tr(f"Equação linear para um valor numérico (por exemplo {n['num'][-1]}) e que variável mais o influencia.", f"Linear equation for a number (e.g. {n['num'][-1]}) and which variable most influences it.")))
+        if len(nn) >= 3:
+            out.append(("influencias", tr("Que variável influencia mais as restantes, separando ligações diretas e indiretas.", "Which variable most influences the others, separating direct and indirect links.")))
         out += [("regressao-explicativa", tr("Efeito de cada variável, com valor p e intervalo de confiança.", "Effect of each variable with p-value and confidence interval.")), ("testes", tr("Comparar grupos ou testar a relação entre duas variáveis.", "Compare groups or test the link between two variables.")), ("causal", tr("Se quer saber se uma ação provocou o resultado.", "If you want to know whether an action caused the result."))]
     elif goal == "grupos":
         out += [("clusters", tr("Descobrir segmentos. " + ("Há categóricas: experimente também K-Prototypes." if n["cat"] else "K-Means é um bom começo; compare com HDBSCAN."), "Discover segments. " + ("There are categorical columns: also try K-Prototypes." if n["cat"] else "K-Means is a good start; compare with HDBSCAN."))), ("dimensao", tr(f"Ver os {df.shape[1]} atributos num mapa de duas dimensões.", f"See the {df.shape[1]} attributes on a 2-D map."))]

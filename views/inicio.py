@@ -68,14 +68,14 @@ def _upload():
 
 
 def _demos():
-    fam = {"classificacao": tr("Classificação", "Classification"), "regressao": tr("Regressão", "Regression"), "clusters": "Clusters", "associacao": tr("Associação", "Association"), "series": tr("Séries", "Series"), "anomalias": tr("Anomalias", "Anomalies"), "texto": tr("Texto", "Text"), "recomendacao": tr("Recomendação", "Recommendation"), "sobrevivencia": tr("Sobrevivência", "Survival"), "redes": tr("Redes", "Networks"), "causal": "Causal", "rfm": "RFM", "dimensao": tr("Dimensão", "Dimension"), "testes": tr("Testes", "Tests"), "selecao": tr("Seleção", "Selection"), "explicar": tr("Explicação", "Explanation"), "regressao_inf": tr("Regressão explicativa", "Explanatory regression")}
+    fam = {"classificacao": tr("Classificação", "Classification"), "regressao": tr("Regressão", "Regression"), "clusters": "Clusters", "associacao": tr("Associação", "Association"), "series": tr("Séries", "Series"), "anomalias": tr("Anomalias", "Anomalies"), "texto": tr("Texto", "Text"), "recomendacao": tr("Recomendação", "Recommendation"), "sobrevivencia": tr("Sobrevivência", "Survival"), "redes": tr("Redes", "Networks"), "causal": "Causal", "rfm": "RFM", "dimensao": tr("Dimensão", "Dimension"), "testes": tr("Testes", "Tests"), "selecao": tr("Seleção", "Selection"), "explicar": tr("Explicação", "Explanation"), "regressao_inf": tr("Regressão logística", "Logistic regression"), "linear": tr("Regressão linear", "Linear regression"), "influencia": tr("Influências", "Influences")}
     ks = list(demos.DEMOS)
     for i in range(0, len(ks), 3):
         for c, k in zip(st.columns(3), ks[i:i + 3]):
             d = demos.DEMOS[k]
             with c.container(border=True, height="stretch"):
                 st.markdown(f"**{tr(d[1], d[2])}**  \n{tr(d[7], d[8])}")
-                st.caption(f"{tr(d[3], d[4])} · {tr(*d[5])} · " + ", ".join(fam[x] for x in d[6]))
+                st.caption(f"{tr(d[3], d[4])} · {tr(*d[5])} · " + ", ".join(fam.get(x, x) for x in d[6]))
                 if st.button(tr("Abrir", "Open"), key=f"d_{k}", width="stretch"):
                     ui.load_demo(k)
                     st.rerun()

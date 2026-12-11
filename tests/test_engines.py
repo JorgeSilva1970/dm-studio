@@ -320,3 +320,65 @@ def test_png_for_every_chart_type():
     for f in (C.bars("abc", [1, 2, 3], err=[.1, .1, .1]), C.hist(np.arange(50.)), C.box({"a": [1, 2, 9], "b": [2, 3]}), C.heat([[1, None], [0, 2]], "ab", "cd"), C.lines([1, 2], {"a": [1, 2], "b": [2, None]}), C.scatter([1, 2], [3, 4], ["a", "b"])):
         assert C.to_png(f)[:4] == b"\x89PNG"
     assert Analysis("k", "t").to_dict()["title"] == "t"
+
+
+
+# ---------------------------------------------------------------- regressão linear e influências
+def test_simple_regression_matches_numpy():
+    from engines import linear
+    d = L("casas")
+    a = linear.linear(d, "preco_eur", ["area_m2"], curves=False, logy=False)
+    b = np.polyfit(d.area_m2, d.preco_eur, 1)[0]
+    assert abs(a.extra["fit"].params["area_m2"] - b) < 1e-6 * abs(b)
+    assert any("Por cada unidade" in f for f in a.findings)
+
+
+def test_dominance_sums_to_r2_and_matches_bruteforce():
+    from itertools import combinations
+    from engines import linear
+    r = np.random.default_rng(1)
+    X = pd.DataFrame(r.normal(size=(300, 4)), columns=list("abcd"))
+    X["b"] += .7 * X.a
+    y = (2 * X.a + X.b + .5 * X.c + r.normal(size=300)).to_numpy()
+    dm, r2, exact = linear.dominance(X, y, {c: [c] for c in X})
+    full = np.corrcoef(np.c_[X, y].T)
+    assert exact and abs(dm.sum() - r2) < 1e-9 and dm.index[0] == "a" and dm["d"] < .01
+    R2 = lambda S: 0 if not S else 1 - np.sum((y - np.c_[np.ones(300), X[list(S)]] @ np.linalg.lstsq(np.c_[np.ones(300), X[list(S)]], y, rcond=None)[0]) ** 2) / np.sum((y - y.mean()) ** 2)
+    rest = [c for c in X if c != "c"]
+    v = np.mean([np.mean([R2(list(S) + ["c"]) - R2(list(S)) for S in combinations(rest, k)]) for k in range(4)])
+    assert abs(v - dm["c"]) < 1e-9
+    dm2, _, ex2 = linear.dominance(X, y, {c: [c] for c in X}, max_exact=2, perms=600)
+    assert not ex2 and abs(dm2["a"] - dm["a"]) < .02
+
+
+def test_stepwise_finds_true_equation():
+    from engines import linear
+    r = np.random.default_rng(2)
+    d = pd.DataFrame(r.normal(size=(500, 5)), columns=list("abcde"))
+    d["y"] = 3 + 2 * d.a - d.b + 1.5 * d.a * d.c + r.normal(size=500)
+    a = linear.linear(d, "y")
+    names = {linear.tname(t) for t in a.extra["terms"]}
+    assert {"a", "b", "c", "a × c"} <= names and "d" not in names and "e" not in names
+    v, lo, hi = linear.predict(a.extra, {"a": 1, "b": 0, "c": 1, "d": 0, "e": 0})
+    assert lo < 3 + 2 + 1.5 < hi and abs(v - 6.5) < .4
+
+
+def test_log_target_and_categories():
+    from engines import linear
+    a = linear.linear(L("casas"), "preco_eur")
+    assert "dominance" in a.extra and a.extra["dominance"].index[0] == "area_m2"
+    assert any("Equação estimada" in f for f in a.findings)
+    with pytest.raises(DataError):
+        linear.linear(L("churn"), "cancelou")
+
+
+def test_influence_separates_direct_and_indirect():
+    from engines import linear
+    r = np.random.default_rng(3)
+    x = r.normal(size=600)
+    m = x + .5 * r.normal(size=600)
+    d = pd.DataFrame({"x": x, "m": m, "z": m + .5 * r.normal(size=600), "w": r.normal(size=600)})
+    a = linear.influence(d, method="pearson")
+    t = a.extra["table"].set_index(["a", "b"])
+    assert abs(t.loc[("x", "z"), "r"]) > .6 and abs(t.loc[("x", "z"), "pc"]) < .1
+    assert a.kpis[2][1] == "m"

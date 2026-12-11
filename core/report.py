@@ -108,7 +108,7 @@ def titles():
 def theory(a: Analysis) -> list[dict]:
     seen, out = set(), []
     for m in a.models:
-        g = K.get(m, a.key)
+        g = K.get("linmulti" if (m == "ols" and a.key == "linear") else m, a.key)
         if g and g["name"] not in seen and not g["key"].startswith("dummy"):
             seen.add(g["name"])
             out.append(g)

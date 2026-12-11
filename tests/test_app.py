@@ -9,9 +9,9 @@ from streamlit.testing.v1 import AppTest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-PAGES = ["inicio", "explorar", "graficos", "preparacao", "selecao", "classificacao", "regressao", "explicar", "series", "sobrevivencia", "clusters", "dimensao", "associacao", "anomalias", "texto", "recomendacao", "rfm", "redes",
+PAGES = ["regressao-linear", "influencias", "inicio", "explorar", "graficos", "preparacao", "selecao", "classificacao", "regressao", "explicar", "series", "sobrevivencia", "clusters", "dimensao", "associacao", "anomalias", "texto", "recomendacao", "rfm", "redes",
          "testes", "regressao-explicativa", "causal", "semi", "bandits", "relatorio", "historico", "agente", "biblioteca", "glossario"]
-RUN = {"explorar": ("explorar", "churn"), "graficos": ("grafico", "churn"), "selecao": ("selecao", "diabetes"), "classificacao": ("classificacao", "churn"), "regressao": ("regressao", "casas"), "series": ("series", "vendas"), "sobrevivencia": ("sobrevivencia", "colaboradores"),
+RUN = {"regressao-linear": ("linear", "casas"), "influencias": ("influencias", "vinho"), "explorar": ("explorar", "churn"), "graficos": ("grafico", "churn"), "selecao": ("selecao", "diabetes"), "classificacao": ("classificacao", "churn"), "regressao": ("regressao", "casas"), "series": ("series", "vendas"), "sobrevivencia": ("sobrevivencia", "colaboradores"),
        "clusters": ("clusters", "segmentos"), "dimensao": ("dimensao", "vinho"), "associacao": ("associacao", "cesto"), "anomalias": ("anomalias", "fraude"), "texto": ("texto", "comentarios"), "recomendacao": ("recomendacao", "avaliacoes"), "rfm": ("rfm", "cesto"), "redes": ("redes", "rede"),
        "testes": ("teste", "churn"), "regressao-explicativa": ("regressao_inf", "casas"), "causal": ("causal", "campanha"), "semi": ("semi", "vinho"), "bandits": ("bandits", "churn")}
 

@@ -235,3 +235,50 @@ def sobrevivencia():
     cv = w.multi("c", tr("Variáveis do modelo de Cox", "Cox model variables"), [x for x in DT.default_features(df) if x not in (t, e) and k[x] != "date"])
     ui.theory_panel("sobrevivencia")
     ui.run("sobrevivencia", lambda: T.survival(df, t, e, g, cv, dataset=ui.name()))
+
+
+def regressao_linear():
+    from engines import linear as LN
+    ui.header("📐", "Regressão linear simples e múltipla", "Simple & multiple linear regression", "Equação que relaciona um valor numérico com uma ou várias variáveis. Mostra **que variável mais influencia** o resultado, procura a **equação mais eficiente** (com curvas e interações, se compensarem) e inclui uma calculadora de cenários.",
+              "Equation relating a number to one or several variables. Shows **which variable most influences** the outcome, searches for the **most efficient equation** (with curves and interactions when worthwhile) and includes a scenario calculator.")
+    ui.demo_bar("linear")
+    w, df = ui.Ctl("linear"), ui.D()
+    k = DT.kinds(df)
+    ys = [c for c in df if k[c] == "num" and df[c].nunique() > 2]
+    if not ys:
+        st.info(tr("É precisa uma variável numérica contínua como resultado. Para sim/não use a Classificação.", "A continuous numeric outcome is needed. For yes/no use Classification."))
+        return
+    c = st.columns([2, 5])
+    t = w.select("t", tr("Variável dependente (o resultado)", "Dependent variable (the outcome)"), ys, ui.guess(df, "preco", "progressao", "gasto_post", "valor", "premio", among=ys), where=c[0])
+    fs = [x for x in DT.default_features(df) if x != t and k[x] not in ("date",)]
+    f = w.multi(f"f{t}", tr("Variáveis explicativas (uma = regressão simples; várias = múltipla)", "Predictors (one = simple regression; several = multiple)"), fs, where=c[1])
+    c = st.columns(3)
+    sr = w.toggle("s", tr("Procurar a equação mais eficiente", "Search for the most efficient equation"), True, where=c[0], help=tr("Seleção passo a passo validada em dados novos.", "Stepwise selection validated on new data."))
+    cv = w.toggle("c", tr("Considerar curvas e interações", "Consider curves and interactions"), True, where=c[1])
+    o = {"bic": tr("BIC (equações mais simples)", "BIC (simpler equations)"), "aic": tr("AIC (equações mais completas)", "AIC (fuller equations)")}
+    cr = w.select("k", tr("Critério de seleção", "Selection criterion"), o, "bic", o.get, where=c[2])
+    ui.theory_panel("linear")
+    a = ui.run("linear", lambda: LN.linear(df, t, f, sr, cr, cv, dataset=ui.name()), disabled=not f)
+    if a is not None and "fit" in a.extra:
+        _calculator(a.extra)
+
+
+def _calculator(ex):
+    from engines import linear as LN
+    st.divider()
+    st.subheader(tr("🧮 Calculadora de cenários", "🧮 Scenario calculator"))
+    st.markdown(tr("Altere os valores e veja o resultado previsto pela equação final, com o intervalo onde deve cair um caso individual (95%).", "Change the values and see the prediction from the final equation, with the 95% range for an individual case."))
+    d = ex["data"]
+    row, cs = {}, st.columns(4)
+    for j, c in enumerate(ex["features"]):
+        s = d[c]
+        key = f"calc_{st.session_state.dv}_{id(ex['fit'])}_{c}"
+        if pd.api.types.is_numeric_dtype(s):
+            row[c] = cs[j % 4].number_input(c, value=float(round(s.median(), 4)), key=key, help=f"{tr('Nos dados', 'In data')}: {num(s.min(), 2)} – {num(s.max(), 2)}")
+        else:
+            row[c] = cs[j % 4].selectbox(c, list(s.astype(str).value_counts().index), key=key)
+    v, lo, hi = LN.predict(ex, row)
+    st.metric(tr("Valor previsto de ", "Predicted ") + ex["target"], num(v, 2), tr(f"95% dos casos individuais entre {num(lo, 2)} e {num(hi, 2)}", f"95% of individual cases between {num(lo, 2)} and {num(hi, 2)}"), delta_color="off")
+    out = [c for c in ex["features"] if pd.api.types.is_numeric_dtype(d[c]) and not d[c].min() <= row[c] <= d[c].max()]
+    if out:
+        st.warning(tr(f"Fora da gama observada (extrapolação pouco fiável): {', '.join(out)}.", f"Outside the observed range (unreliable extrapolation): {', '.join(out)}."))
